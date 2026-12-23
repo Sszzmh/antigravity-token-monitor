@@ -1,0 +1,12 @@
+{
+  "name": "token-monitor",
+  "displayName": "Token Monitor",
+  "version": "1.0.0",
+  "description": "Local zero-risk Antigravity token usage dashboard in the side pane & sidebar, styled after Codex usage monitor with 5h/7d windows, cache hit rate, model breakdown, and session inspector.",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Open the Token Monitor dashboard",
+    "Show my token usage summary for the last 24 hours",
+    "Check my prompt cache hit rate and top models this week"
+  ]
+}

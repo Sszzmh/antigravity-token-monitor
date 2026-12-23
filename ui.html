@@ -1,0 +1,1155 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Token Monitor</title>
+<style>
+  :root {
+    --bg: var(--color-background-primary, #0a0b0e);
+    --surface: var(--color-background-secondary, #111318);
+    --surface-hover: var(--color-background-tertiary, #181b22);
+    --text: var(--color-text-primary, #f8fafc);
+    --text-2: var(--color-text-secondary, #8e97a8);
+    --text-3: var(--color-text-tertiary, #647084);
+    --border: var(--color-border-primary, #222630);
+    --border-subtle: var(--color-border-secondary, rgba(255, 255, 255, 0.05));
+    --font-sans: var(--font-sans, -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif);
+    --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+
+    /* Azure & Ink (Dark) */
+    --accent: #3b82f6;
+    --hm-0: #181b22;
+    --hm-0-border: #222632;
+    --hm-1: #172a45;
+    --hm-2: #1f4b8a;
+    --hm-3: #3b82f6;
+    --hm-4: #93c5fd;
+
+    --bar-cache: #193254;
+    --bar-cache-stroke: #3b82f6;
+    --bar-input: #60a5fa;
+    --bar-output: #f8fafc;
+    --bar-fill: #3b82f6;
+    --bar-track: #1d2028;
+  }
+
+  [data-theme="light"] {
+    --bg: var(--color-background-primary, #f7f8fa);
+    --surface: var(--color-background-secondary, #ffffff);
+    --surface-hover: var(--color-background-tertiary, #f2f4f7);
+    --text: var(--color-text-primary, #09090b);
+    --text-2: var(--color-text-secondary, #6b7280);
+    --text-3: var(--color-text-tertiary, #8b93a1);
+    --border: var(--color-border-primary, #e4e7ec);
+    --border-subtle: var(--color-border-secondary, rgba(15, 23, 42, 0.055));
+
+    /* Azure & Ink (Light) */
+    --accent: #2563eb;
+    --hm-0: #f3f4f6;
+    --hm-0-border: #e8eaee;
+    --hm-1: #e0eeff;
+    --hm-2: #a6ceff;
+    --hm-3: #4d96ff;
+    --hm-4: #1d64d8;
+
+    --bar-cache: #dcebff;
+    --bar-cache-stroke: #8bbaff;
+    --bar-input: #3b82f6;
+    --bar-output: #0f172a;
+    --bar-fill: #2563eb;
+    --bar-track: #eef2f6;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap {
+    max-width: 1060px;
+    margin: 0 auto;
+    padding: 18px 20px 32px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  /* Header */
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .title-block {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+  }
+  .title {
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+  .status-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+  .subtitle {
+    font-size: 11.5px;
+    color: var(--text-3);
+    font-family: var(--font-mono);
+  }
+
+  .toolbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .tabs {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border-radius: 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+  }
+  .tab {
+    border: none;
+    background: transparent;
+    color: var(--text-2);
+    font-size: 11px;
+    font-weight: 550;
+    font-family: var(--font-mono);
+    padding: 4px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: color 0.12s, background 0.12s;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active {
+    background: var(--surface-hover);
+    color: var(--text);
+  }
+
+  .icon-btn {
+    width: 28px;
+    height: 28px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-2);
+    cursor: pointer;
+    transition: color 0.12s, background 0.12s;
+  }
+  .icon-btn:hover { color: var(--text); background: var(--surface-hover); }
+  .spin { animation: spin 0.65s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Unified Metric Strip — all 4 cells respond to active range / selected day */
+  .metrics-strip {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  @media (min-width: 640px) {
+    .metrics-strip { grid-template-columns: repeat(4, 1fr); }
+  }
+  .metric-cell {
+    padding: 13px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    border-right: 1px solid var(--border-subtle);
+    border-bottom: 1px solid var(--border-subtle);
+  }
+  .metric-cell:last-child { border-right: none; }
+  @media (min-width: 640px) {
+    .metric-cell { border-bottom: none; }
+  }
+  .metric-label {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text-2);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .scope-pill {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-3);
+  }
+  .metric-val {
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
+  }
+  .metric-sub {
+    font-size: 11px;
+    color: var(--text-3);
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Panel Card */
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 15px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .panel-title {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text);
+    letter-spacing: -0.01em;
+  }
+  .panel-meta {
+    font-size: 11px;
+    color: var(--text-3);
+    font-family: var(--font-mono);
+  }
+
+  /* Heatmap — compact refined matrix */
+  .hm-scroll {
+    overflow-x: auto;
+    padding: 2px 0;
+  }
+  .hm-container {
+    display: inline-flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .hm-months {
+    display: grid;
+    grid-template-columns: 30px repeat(12, 16px);
+    gap: 5px;
+    font-size: 10px;
+    color: var(--text-3);
+    font-family: var(--font-mono);
+  }
+  .hm-body {
+    display: grid;
+    grid-template-columns: 30px auto;
+    gap: 5px;
+    align-items: stretch;
+  }
+  .hm-weekdays {
+    display: grid;
+    grid-template-rows: repeat(7, 16px);
+    gap: 5px;
+    font-size: 10px;
+    color: var(--text-3);
+    font-family: var(--font-mono);
+    align-items: center;
+  }
+  .hm-grid {
+    display: grid;
+    grid-template-columns: repeat(12, 16px);
+    grid-template-rows: repeat(7, 16px);
+    grid-auto-flow: column;
+    gap: 5px;
+  }
+  .hm-cell {
+    width: 16px;
+    height: 16px;
+    border-radius: 3.5px;
+    background: var(--hm-0);
+    border: 1px solid var(--hm-0-border);
+    cursor: pointer;
+    transition: transform 0.1s ease, outline-color 0.12s ease;
+    outline: 1.5px solid transparent;
+    outline-offset: 1px;
+  }
+  .hm-cell[data-level="1"] { background: var(--hm-1); border-color: transparent; }
+  .hm-cell[data-level="2"] { background: var(--hm-2); border-color: transparent; }
+  .hm-cell[data-level="3"] { background: var(--hm-3); border-color: transparent; }
+  .hm-cell[data-level="4"] { background: var(--hm-4); border-color: transparent; }
+  .hm-cell.future {
+    opacity: 0.22;
+    cursor: default;
+    pointer-events: none;
+  }
+  .hm-cell:hover {
+    transform: scale(1.12);
+    outline-color: var(--text-2);
+    z-index: 2;
+  }
+  .hm-cell.selected {
+    outline-color: var(--text);
+    transform: scale(1.1);
+    z-index: 3;
+  }
+  .hm-cell.today:not(.selected) {
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35);
+  }
+  [data-theme="light"] .hm-cell.today:not(.selected) {
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.35);
+  }
+
+  .hm-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 11px;
+    color: var(--text-3);
+  }
+  .hm-legend {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+  }
+  .hm-swatch {
+    width: 10px;
+    height: 10px;
+    border-radius: 2.5px;
+    display: inline-block;
+  }
+
+  /* Single-day Drilldown Drawer */
+  .day-drawer {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 9px 12px;
+    border-radius: 8px;
+    background: var(--surface-hover);
+    border: 1px solid var(--border);
+  }
+  .day-drawer.open { display: flex; }
+  .day-drawer-left {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .day-date-tag { font-weight: 650; color: var(--text); }
+  .day-stat { color: var(--text-2); }
+  .day-stat strong { color: var(--text); font-weight: 600; }
+  .clear-btn {
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text-2);
+    font-size: 11px;
+    padding: 3px 9px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  .clear-btn:hover { color: var(--text); }
+
+  /* Middle 2-col layout: Timeline Bar Chart (Left) + Models Breakdown (Right) */
+  .mid-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  @media (min-width: 760px) {
+    .mid-grid { grid-template-columns: 1.35fr 1fr; }
+  }
+
+  /* Timeline Bar Chart */
+  .chart-wrap {
+    position: relative;
+    width: 100%;
+    height: 168px;
+  }
+  .chart-svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+    overflow: visible;
+  }
+  .legend {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 10.5px;
+    color: var(--text-3);
+    font-family: var(--font-mono);
+  }
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .swatch {
+    width: 7px;
+    height: 7px;
+    border-radius: 2px;
+    display: inline-block;
+  }
+
+  /* Models Breakdown */
+  .model-list {
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+  }
+  .model-item {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .model-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .model-name {
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--text);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .model-val {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--text-2);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .track {
+    height: 5px;
+    border-radius: 999px;
+    background: var(--bar-track);
+    overflow: hidden;
+  }
+  .fill {
+    height: 100%;
+    border-radius: 999px;
+    background: var(--bar-fill);
+  }
+  .model-sub {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10.5px;
+    color: var(--text-3);
+    font-family: var(--font-mono);
+  }
+
+  /* Sessions List */
+  .sess-list {
+    display: flex;
+    flex-direction: column;
+  }
+  .sess-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 6px;
+    border-bottom: 1px solid var(--border-subtle);
+    border-radius: 6px;
+    transition: background 0.1s;
+  }
+  .sess-row:last-child { border-bottom: none; }
+  .sess-row:hover { background: var(--surface-hover); }
+  .sess-main {
+    min-width: 0;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .sess-title {
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .sess-meta {
+    font-size: 11px;
+    color: var(--text-3);
+    font-family: var(--font-mono);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .sess-right {
+    text-align: right;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+  .sess-tokens {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .sess-cache {
+    font-size: 10.5px;
+    color: var(--text-3);
+  }
+
+  /* Tooltip */
+  .tooltip {
+    position: fixed;
+    pointer-events: none;
+    z-index: 99;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 11px;
+    font-family: var(--font-mono);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32);
+    display: none;
+    min-width: 158px;
+  }
+  .tip-head {
+    font-weight: 650;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+  .tip-line {
+    display: flex;
+    justify-content: space-between;
+    gap: 14px;
+    color: var(--text-2);
+  }
+  .tip-line strong { color: var(--text); font-weight: 600; }
+
+  .empty {
+    padding: 24px 8px;
+    text-align: center;
+    color: var(--text-3);
+    font-size: 12px;
+  }
+  .footer {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 10.5px;
+    color: var(--text-3);
+    font-family: var(--font-mono);
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <!-- Header -->
+  <div class="header">
+    <div class="title-block">
+      <span class="status-dot" title="Local read-only sync"></span>
+      <span class="title">Token Monitor</span>
+      <span class="subtitle" id="metaSub">Loading...</span>
+    </div>
+    <div class="toolbar">
+      <div class="tabs" id="rangeTabs">
+        <button class="tab" data-range="5h">5H</button>
+        <button class="tab" data-range="24h">24H</button>
+        <button class="tab active" data-range="7d">7D</button>
+        <button class="tab" data-range="30d">30D</button>
+        <button class="tab" data-range="all">ALL</button>
+      </div>
+      <button class="icon-btn" id="refreshBtn" title="Refresh">
+        <svg id="refreshIcon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Unified Metric Strip (all reactive to range & selected date) -->
+  <div class="metrics-strip">
+    <div class="metric-cell">
+      <div class="metric-label"><span>Total Tokens</span><span class="scope-pill" id="mScopeTag">7D</span></div>
+      <div class="metric-val" id="mTotal">—</div>
+      <div class="metric-sub" id="mTotalSub">0 turns · 0 sessions</div>
+    </div>
+    <div class="metric-cell">
+      <div class="metric-label"><span>Cache Hit</span></div>
+      <div class="metric-val" id="mCache">—</div>
+      <div class="metric-sub" id="mCacheSub">0 cached read</div>
+    </div>
+    <div class="metric-cell">
+      <div class="metric-label"><span>Uncached / Output</span></div>
+      <div class="metric-val" id="mEffective">—</div>
+      <div class="metric-sub" id="mEffectiveSub">In 0 · Out 0</div>
+    </div>
+    <div class="metric-cell">
+      <div class="metric-label"><span>Est. API Value</span></div>
+      <div class="metric-val" id="mCost">—</div>
+      <div class="metric-sub" id="mWinRef">5h 0 · 7d 0</div>
+    </div>
+  </div>
+
+  <!-- Daily Activity Heatmap -->
+  <div class="panel">
+    <div class="panel-head">
+      <span class="panel-title">Daily Activity</span>
+      <span class="panel-meta">Last 12 weeks · Click any square to inspect day</span>
+    </div>
+
+    <div class="hm-scroll">
+      <div class="hm-container">
+        <div class="hm-months" id="hmMonths"></div>
+        <div class="hm-body">
+          <div class="hm-weekdays">
+            <span>Mon</span><span></span><span>Wed</span><span></span><span>Fri</span><span></span><span></span>
+          </div>
+          <div class="hm-grid" id="hmGrid"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Single-day Drilldown Drawer -->
+    <div class="day-drawer" id="dayDrawer">
+      <div class="day-drawer-left" id="dayDrawerContent"></div>
+      <button class="clear-btn" id="clearDayBtn">Clear Filter</button>
+    </div>
+
+    <div class="hm-footer">
+      <span id="hmActiveSummary">—</span>
+      <div class="hm-legend">
+        <span>Less</span>
+        <span class="hm-swatch" style="background:var(--hm-0)"></span>
+        <span class="hm-swatch" style="background:var(--hm-1)"></span>
+        <span class="hm-swatch" style="background:var(--hm-2)"></span>
+        <span class="hm-swatch" style="background:var(--hm-3)"></span>
+        <span class="hm-swatch" style="background:var(--hm-4)"></span>
+        <span>More</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Middle 2-col: Timeline Bar Chart + Models Breakdown (restored position) -->
+  <div class="mid-grid">
+    <div class="panel">
+      <div class="panel-head">
+        <span class="panel-title" id="chartTitle">Activity Timeline</span>
+        <div class="legend">
+          <span class="legend-item"><span class="swatch" style="background:var(--bar-cache);border:1px solid var(--bar-cache-stroke)"></span>Cache</span>
+          <span class="legend-item"><span class="swatch" style="background:var(--bar-input)"></span>Input</span>
+          <span class="legend-item"><span class="swatch" style="background:var(--bar-output)"></span>Output</span>
+        </div>
+      </div>
+      <div class="chart-wrap" id="chartWrap">
+        <div class="empty">Loading timeline...</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <span class="panel-title">Models</span>
+        <span class="panel-meta" id="modelScopeMeta">0 models</span>
+      </div>
+      <div class="model-list" id="modelList">
+        <div class="empty">No model usage in selection</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sessions Inspector -->
+  <div class="panel">
+    <div class="panel-head">
+      <span class="panel-title">Sessions</span>
+      <div class="tabs" id="sortTabs">
+        <button class="tab active" data-sort="recent">Recent</button>
+        <button class="tab" data-sort="tokens">Top</button>
+      </div>
+    </div>
+    <div class="sess-list" id="sessList">
+      <div class="empty">No sessions in selection</div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span>Local read-only · ~/.gemini/antigravity/brain/*/transcript.jsonl</span>
+    <span id="scanPerf">—</span>
+  </div>
+</div>
+
+<div class="tooltip" id="tooltip"></div>
+
+<script>
+(() => {
+  const state = {
+    range: '7d',
+    sortBy: 'recent',
+    selectedDate: null,
+    data: null,
+    nextRpcId: 1,
+    reqSeq: 0,
+    pending: new Map(),
+    connected: false,
+  };
+
+  function fmtNum(n) {
+    n = Number(n || 0);
+    if (n >= 1e9) return (n / 1e9).toFixed(2) + 'B';
+    if (n >= 1e6) return (n / 1e6).toFixed(2) + 'M';
+    if (n >= 1e3) return (n / 1e3).toFixed(1) + 'K';
+    return String(Math.round(n));
+  }
+
+  function fmtCost(v) {
+    v = Number(v || 0);
+    if (v >= 100) return '$' + v.toFixed(1);
+    if (v >= 1) return '$' + v.toFixed(2);
+    return '$' + v.toFixed(3);
+  }
+
+  function esc(s) {
+    return String(s || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function applyHostContext(ctx) {
+    if (!ctx) return;
+    if (ctx.theme === 'light' || ctx.theme === 'dark') {
+      document.documentElement.setAttribute('data-theme', ctx.theme);
+    }
+    const vars = ctx.styles && ctx.styles.variables;
+    if (vars && typeof vars === 'object') {
+      const root = document.documentElement.style;
+      for (const [k, v] of Object.entries(vars)) {
+        if (k.startsWith('--') && typeof v === 'string') {
+          root.setProperty(k, v);
+        }
+      }
+    }
+  }
+
+  function sendRequest(method, params) {
+    return new Promise((resolve, reject) => {
+      const id = state.nextRpcId++;
+      const timer = setTimeout(() => {
+        if (state.pending.has(id)) {
+          state.pending.delete(id);
+          reject(new Error(`RPC timeout: ${method}`));
+        }
+      }, 15000);
+      state.pending.set(id, { resolve, reject, timer });
+      window.parent.postMessage({ jsonrpc: '2.0', id, method, params }, '*');
+    });
+  }
+
+  function sendNotification(method, params) {
+    window.parent.postMessage({ jsonrpc: '2.0', method, params: params || {} }, '*');
+  }
+
+  function extractPayload(result) {
+    if (!result) return null;
+    if (result.structuredContent && typeof result.structuredContent === 'object') {
+      return result.structuredContent;
+    }
+    if (Array.isArray(result.content)) {
+      for (const block of result.content) {
+        if (block && block.type === 'text' && typeof block.text === 'string') {
+          try {
+            const parsed = JSON.parse(block.text);
+            if (parsed && typeof parsed === 'object') return parsed;
+          } catch {}
+        }
+      }
+    }
+    return null;
+  }
+
+  window.addEventListener('message', (event) => {
+    const msg = event.data;
+    if (!msg || typeof msg !== 'object' || msg.jsonrpc !== '2.0') return;
+
+    if (msg.id !== undefined && !msg.method) {
+      const entry = state.pending.get(msg.id);
+      if (entry) {
+        clearTimeout(entry.timer);
+        state.pending.delete(msg.id);
+        if (msg.error) entry.reject(msg.error);
+        else entry.resolve(msg.result);
+      }
+      return;
+    }
+    if (msg.method === 'ping' && msg.id !== undefined) {
+      window.parent.postMessage({ jsonrpc: '2.0', id: msg.id, result: {} }, '*');
+      return;
+    }
+    if (msg.method === 'ui/notifications/host-context-changed') {
+      applyHostContext(msg.params);
+    } else if (msg.method === 'ui/notifications/tool-input') {
+      const args = (msg.params && msg.params.arguments) || {};
+      if (args.range) state.range = args.range;
+      if (args.sort_by) state.sortBy = args.sort_by;
+      if (args.selected_date !== undefined) state.selectedDate = args.selected_date || null;
+      syncTabs();
+    } else if (msg.method === 'ui/notifications/tool-result') {
+      const payload = extractPayload(msg.params);
+      if (payload && payload.kpi) renderAll(payload);
+    }
+  });
+
+  async function refresh(spin = false) {
+    const seq = ++state.reqSeq;
+    const icon = document.getElementById('refreshIcon');
+    if (spin && icon) icon.classList.add('spin');
+    try {
+      const res = await sendRequest('tools/call', {
+        name: 'get_token_stats',
+        arguments: {
+          range: state.range,
+          sort_by: state.sortBy,
+          selected_date: state.selectedDate,
+        },
+      });
+      if (seq !== state.reqSeq) return; // drop stale out-of-order response
+      const payload = extractPayload(res);
+      if (payload && payload.kpi) renderAll(payload);
+    } catch (err) {
+      if (seq === state.reqSeq) {
+        document.getElementById('metaSub').textContent = 'Sync error';
+      }
+    } finally {
+      if (icon) setTimeout(() => icon.classList.remove('spin'), 220);
+    }
+  }
+
+  function syncTabs() {
+    document.querySelectorAll('#rangeTabs .tab').forEach((b) => {
+      b.classList.toggle('active', !state.selectedDate && b.dataset.range === state.range);
+    });
+    document.querySelectorAll('#sortTabs .tab').forEach((b) => {
+      b.classList.toggle('active', b.dataset.sort === state.sortBy);
+    });
+  }
+
+  function renderAll(d) {
+    state.data = d;
+    if (d.range) state.range = d.range;
+    if (d.sort_by) state.sortBy = d.sort_by;
+    state.selectedDate = d.selected_date || null;
+    syncTabs();
+
+    document.getElementById('metaSub').textContent = `${d.total_transcript_files} sessions · ${d.generated_at}`;
+    document.getElementById('scanPerf').textContent = `Scan ${d.scan_ms} ms`;
+
+    const k = d.kpi;
+    const w5 = d.windows.h5;
+    const w7 = d.windows.d7;
+    const scopeLabel = state.selectedDate ? state.selectedDate.slice(5) : state.range.toUpperCase();
+
+    document.getElementById('mScopeTag').textContent = scopeLabel;
+    document.getElementById('mTotal').textContent = fmtNum(k.total);
+    document.getElementById('mTotalSub').textContent = `${k.turns} turns · ${d.active_sessions} sessions`;
+
+    document.getElementById('mCache').textContent = k.cache_hit_pct.toFixed(1) + '%';
+    document.getElementById('mCacheSub').textContent = `${fmtNum(k.cache)} cached read`;
+
+    document.getElementById('mEffective').textContent = fmtNum(k.effective);
+    document.getElementById('mEffectiveSub').textContent = `In ${fmtNum(k.input)} · Out ${fmtNum(k.output)}`;
+
+    document.getElementById('mCost').textContent = fmtCost(k.cost);
+    document.getElementById('mWinRef').textContent = `5h ${fmtNum(w5.total)} · 7d ${fmtNum(w7.total)}`;
+
+    document.getElementById('chartTitle').textContent = state.selectedDate
+      ? `Hourly Activity (${state.selectedDate})`
+      : `Activity Timeline (${state.range.toUpperCase()})`;
+
+    renderHeatmap(d.heatmap || [], d.active_days_12w || 0, d.selected_day);
+    renderTimeline(d.timeline || []);
+    renderModels(d.models || []);
+    renderSessions(d.sessions || []);
+  }
+
+  function renderHeatmap(days, activeDays, selectedDay) {
+    const monthsEl = document.getElementById('hmMonths');
+    const gridEl = document.getElementById('hmGrid');
+
+    let monthHtml = '<span></span>';
+    let lastMonth = '';
+    for (let col = 0; col < 12; col++) {
+      const day = days[col * 7];
+      const m = day ? day.month : '';
+      monthHtml += `<span>${m !== lastMonth ? esc(m) : ''}</span>`;
+      lastMonth = m;
+    }
+    monthsEl.innerHTML = monthHtml;
+
+    gridEl.innerHTML = days.map((d, idx) => {
+      const cls = [
+        'hm-cell',
+        d.future ? 'future' : '',
+        d.today ? 'today' : '',
+        state.selectedDate === d.date ? 'selected' : '',
+      ].filter(Boolean).join(' ');
+      return `<div class="${cls}" data-idx="${idx}" data-level="${d.level}"></div>`;
+    }).join('');
+
+    document.getElementById('hmActiveSummary').textContent = `${activeDays} active days in last 12 weeks`;
+
+    const tip = document.getElementById('tooltip');
+    gridEl.querySelectorAll('.hm-cell:not(.future)').forEach((el) => {
+      const d = days[Number(el.dataset.idx)];
+      el.addEventListener('mouseenter', (e) => {
+        tip.innerHTML = `
+          <div class="tip-head">${esc(d.date)}</div>
+          <div class="tip-line"><span>Total</span><strong>${fmtNum(d.total)}</strong></div>
+          <div class="tip-line"><span>Cache</span><span>${fmtNum(d.cache)} (${d.cache_hit_pct}%)</span></div>
+          <div class="tip-line"><span>In / Out</span><span>${fmtNum(d.input)} / ${fmtNum(d.output)}</span></div>
+          <div class="tip-line"><span>Activity</span><span>${d.turns} turns · ${d.sessions} sess</span></div>
+        `;
+        tip.style.display = 'block';
+        moveTip(e);
+      });
+      el.addEventListener('mousemove', moveTip);
+      el.addEventListener('mouseleave', () => { tip.style.display = 'none'; });
+      el.addEventListener('click', () => {
+        state.selectedDate = (state.selectedDate === d.date) ? null : d.date;
+        syncTabs();
+        refresh(false);
+      });
+    });
+
+    const drawer = document.getElementById('dayDrawer');
+    const drawerContent = document.getElementById('dayDrawerContent');
+    if (selectedDay) {
+      drawer.classList.add('open');
+      drawerContent.innerHTML = `
+        <span class="day-date-tag">${esc(selectedDay.date)}</span>
+        <span class="day-stat">Total <strong>${fmtNum(selectedDay.total)}</strong></span>
+        <span class="day-stat">Cache <strong>${selectedDay.cache_hit_pct}%</strong></span>
+        <span class="day-stat">In <strong>${fmtNum(selectedDay.input)}</strong> · Out <strong>${fmtNum(selectedDay.output)}</strong></span>
+        <span class="day-stat">${selectedDay.turns} turns · ${esc(selectedDay.top_model)}</span>
+      `;
+    } else {
+      drawer.classList.remove('open');
+    }
+  }
+
+  function renderTimeline(buckets) {
+    const wrap = document.getElementById('chartWrap');
+    if (!buckets.length) {
+      wrap.innerHTML = '<div class="empty">No token activity in selection</div>';
+      return;
+    }
+
+    const totals = buckets.map((b) => b.input + b.cache + b.output);
+    const maxVal = Math.max(...totals, 1);
+
+    const W = 540;
+    const H = 162;
+    const padL = 46;
+    const padR = 10;
+    const padT = 10;
+    const padB = 22;
+    const plotW = W - padL - padR;
+    const plotH = H - padT - padB;
+    const step = plotW / buckets.length;
+    const barW = Math.max(4, Math.min(24, step * 0.62));
+
+    let gridHtml = '';
+    for (let i = 0; i <= 3; i++) {
+      const y = padT + (plotH * i) / 3;
+      const val = maxVal * (1 - i / 3);
+      gridHtml += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="var(--border-subtle)" stroke-dasharray="3 3"/>`;
+      gridHtml += `<text x="${padL - 6}" y="${y + 3}" text-anchor="end" fill="var(--text-3)" font-size="9.5" font-family="var(--font-mono)">${fmtNum(val)}</text>`;
+    }
+
+    let barsHtml = '';
+    const labelEvery = buckets.length > 18 ? Math.ceil(buckets.length / 7) : (buckets.length > 9 ? 2 : 1);
+
+    buckets.forEach((b, idx) => {
+      const cx = padL + idx * step + step / 2;
+      const x = cx - barW / 2;
+      const hCache = (b.cache / maxVal) * plotH;
+      const hIn = (b.input / maxVal) * plotH;
+      const hOut = (b.output / maxVal) * plotH;
+
+      let y = padT + plotH;
+      barsHtml += `<g class="bar-col" data-idx="${idx}" style="cursor:pointer">`;
+      barsHtml += `<rect x="${padL + idx * step}" y="${padT}" width="${step}" height="${plotH}" fill="transparent"/>`;
+      if (hCache > 0) {
+        y -= hCache;
+        barsHtml += `<rect x="${x}" y="${y}" width="${barW}" height="${hCache}" rx="1.8" fill="var(--bar-cache)" stroke="var(--bar-cache-stroke)" stroke-width="0.9"/>`;
+      }
+      if (hIn > 0) {
+        y -= hIn;
+        barsHtml += `<rect x="${x}" y="${y}" width="${barW}" height="${hIn}" rx="1.5" fill="var(--bar-input)"/>`;
+      }
+      if (hOut > 0) {
+        y -= hOut;
+        barsHtml += `<rect x="${x}" y="${y}" width="${barW}" height="${hOut}" rx="1.5" fill="var(--bar-output)"/>`;
+      }
+      barsHtml += `</g>`;
+
+      if (idx % labelEvery === 0 || idx === buckets.length - 1) {
+        barsHtml += `<text x="${cx}" y="${H - 5}" text-anchor="middle" fill="var(--text-3)" font-size="9.5" font-family="var(--font-mono)">${esc(b.label)}</text>`;
+      }
+    });
+
+    wrap.innerHTML = `<svg class="chart-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${gridHtml}${barsHtml}</svg>`;
+
+    const tip = document.getElementById('tooltip');
+    wrap.querySelectorAll('.bar-col').forEach((g) => {
+      const b = buckets[Number(g.dataset.idx)];
+      g.addEventListener('mouseenter', (e) => {
+        const tot = b.input + b.cache + b.output;
+        tip.innerHTML = `
+          <div class="tip-head">${esc(b.key)} (${b.turns} turns)</div>
+          <div class="tip-line"><span>Total</span><strong>${fmtNum(tot)}</strong></div>
+          <div class="tip-line"><span>Cache</span><span>${fmtNum(b.cache)}</span></div>
+          <div class="tip-line"><span>Input</span><span>${fmtNum(b.input)}</span></div>
+          <div class="tip-line"><span>Output</span><span>${fmtNum(b.output)}</span></div>
+        `;
+        tip.style.display = 'block';
+        moveTip(e);
+      });
+      g.addEventListener('mousemove', moveTip);
+      g.addEventListener('mouseleave', () => { tip.style.display = 'none'; });
+    });
+  }
+
+  function moveTip(e) {
+    const tip = document.getElementById('tooltip');
+    const x = Math.min(window.innerWidth - 180, e.clientX + 12);
+    const y = Math.max(8, e.clientY - 88);
+    tip.style.left = x + 'px';
+    tip.style.top = y + 'px';
+  }
+
+  function renderModels(models) {
+    const el = document.getElementById('modelList');
+    document.getElementById('modelScopeMeta').textContent = `${models.length} models`;
+    if (!models.length) {
+      el.innerHTML = '<div class="empty">No model usage in selection</div>';
+      return;
+    }
+    el.innerHTML = models.map((m) => `
+      <div class="model-item">
+        <div class="model-row">
+          <span class="model-name">${esc(m.label)}</span>
+          <span class="model-val">${fmtNum(m.total)} · ${m.share_pct}%</span>
+        </div>
+        <div class="track">
+          <div class="fill" style="width:${Math.max(2, m.share_pct)}%"></div>
+        </div>
+        <div class="model-sub">
+          <span>${m.turns} turns · Cache ${m.cache_hit_pct}%</span>
+          <span>~${fmtCost(m.cost)}</span>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function renderSessions(sessions) {
+    const el = document.getElementById('sessList');
+    if (!sessions.length) {
+      el.innerHTML = '<div class="empty">No sessions in selection</div>';
+      return;
+    }
+    el.innerHTML = sessions.map((s) => `
+      <div class="sess-row">
+        <div class="sess-main">
+          <div class="sess-title" title="${esc(s.title)}">${esc(s.title)}</div>
+          <div class="sess-meta">${esc(s.model)} · ${s.turns} turns · ${esc(s.last_time)}</div>
+        </div>
+        <div class="sess-right">
+          <span class="sess-tokens">${fmtNum(s.total)}</span>
+          <span class="sess-cache">${s.cache_hit_pct}% cache</span>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  // Events
+  document.getElementById('rangeTabs').addEventListener('click', (e) => {
+    const btn = e.target.closest('.tab');
+    if (!btn) return;
+    state.selectedDate = null;
+    state.range = btn.dataset.range;
+    syncTabs();
+    refresh(true);
+  });
+
+  document.getElementById('sortTabs').addEventListener('click', (e) => {
+    const btn = e.target.closest('.tab');
+    if (!btn) return;
+    state.sortBy = btn.dataset.sort;
+    syncTabs();
+    refresh(false);
+  });
+
+  document.getElementById('refreshBtn').addEventListener('click', () => refresh(true));
+  document.getElementById('clearDayBtn').addEventListener('click', () => {
+    state.selectedDate = null;
+    syncTabs();
+    refresh(false);
+  });
+
+  async function init() {
+    try {
+      const res = await sendRequest('ui/initialize', {
+        appInfo: { name: 'Token Monitor', version: '1.2.0' },
+        appCapabilities: {},
+        protocolVersion: '2026-01-26',
+      });
+      state.connected = true;
+      if (res && res.hostContext) applyHostContext(res.hostContext);
+      sendNotification('ui/notifications/initialized', {});
+      setInterval(() => { if (state.connected) refresh(false); }, 20000);
+      setTimeout(() => { if (!state.data) refresh(false); }, 350);
+    } catch (err) {
+      document.getElementById('metaSub').textContent = 'Connection error';
+    }
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>

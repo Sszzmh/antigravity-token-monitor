@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" fill="none">
+  <rect x="10" y="10" width="108" height="108" rx="26" fill="#FFFFFF" stroke="#E4E4E7" stroke-width="2.5"/>
+  <!-- Outer minimal window frame -->
+  <rect x="28" y="30" width="72" height="68" rx="12" stroke="#18181B" stroke-width="5.5" stroke-linejoin="round"/>
+  <!-- Top divider line -->
+  <line x1="28" y1="49" x2="100" y2="49" stroke="#18181B" stroke-width="4.5" stroke-linecap="round"/>
+  <!-- Minimal bar/pulse strokes inside -->
+  <line x1="45" y1="83" x2="45" y2="71" stroke="#18181B" stroke-width="5.5" stroke-linecap="round"/>
+  <line x1="64" y1="83" x2="64" y2="61" stroke="#18181B" stroke-width="5.5" stroke-linecap="round"/>
+  <line x1="83" y1="83" x2="83" y2="66" stroke="#18181B" stroke-width="5.5" stroke-linecap="round"/>
+  <!-- Small header dots -->
+  <circle cx="40" cy="40" r="2.8" fill="#18181B"/>
+  <circle cx="51" cy="40" r="2.8" fill="#18181B"/>
+</svg>
