@@ -345,40 +345,163 @@
     display: inline-block;
   }
 
-  /* Single-day Drilldown Drawer */
-  .day-drawer {
-    display: none;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 10px;
-    padding: 9px 12px;
-    border-radius: 8px;
-    background: var(--surface-hover);
-    border: 1px solid var(--border);
+  /* Daily Activity Split Layout: Left Heatmap + Right Insights/Day Inspector */
+  .hm-split {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 16px;
+    align-items: stretch;
   }
-  .day-drawer.open { display: flex; }
-  .day-drawer-left {
+  @media (min-width: 720px) {
+    .hm-split {
+      grid-template-columns: auto 1fr;
+      gap: 22px;
+    }
+  }
+  .hm-left {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .hm-right {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 12px;
+    min-width: 0;
+    padding-top: 12px;
+    border-top: 1px solid var(--border-subtle);
+  }
+  @media (min-width: 720px) {
+    .hm-right {
+      padding-top: 0;
+      padding-left: 22px;
+      border-top: none;
+      border-left: 1px solid var(--border-subtle);
+    }
+  }
+
+  .ins-head {
     display: flex;
     align-items: center;
-    gap: 14px;
-    flex-wrap: wrap;
-    font-family: var(--font-mono);
-    font-size: 11.5px;
+    justify-content: space-between;
+    gap: 8px;
   }
-  .day-date-tag { font-weight: 650; color: var(--text); }
-  .day-stat { color: var(--text-2); }
-  .day-stat strong { color: var(--text); font-weight: 600; }
+  .ins-title {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-2);
+    letter-spacing: 0.01em;
+  }
+  .ins-badge {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--text-3);
+  }
+
+  .ins-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px 14px;
+  }
+  .ins-item {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  .ins-label {
+    font-size: 10.5px;
+    color: var(--text-3);
+  }
+  .ins-val {
+    font-family: var(--font-mono);
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .ins-sub {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--text-3);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* 24h Rhythm Mini Distribution Strip */
+  .rhythm-box {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding-top: 8px;
+    border-top: 1px solid var(--border-subtle);
+  }
+  .rhythm-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 10.5px;
+    color: var(--text-3);
+    font-family: var(--font-mono);
+  }
+  .rhythm-bars {
+    display: grid;
+    grid-template-columns: repeat(24, 1fr);
+    gap: 3px;
+    align-items: end;
+    height: 28px;
+  }
+  .rhythm-bar {
+    width: 100%;
+    border-radius: 2px;
+    background: var(--hm-0);
+    cursor: pointer;
+    transition: opacity 0.12s, transform 0.1s;
+    min-height: 4px;
+  }
+  .rhythm-bar:hover { transform: scaleY(1.08); opacity: 0.9; }
+  .rhythm-bar[data-level="1"] { background: var(--hm-1); }
+  .rhythm-bar[data-level="2"] { background: var(--hm-2); }
+  .rhythm-bar[data-level="3"] { background: var(--hm-3); }
+  .rhythm-bar[data-level="4"] { background: var(--hm-4); }
+  .rhythm-axis {
+    display: flex;
+    justify-content: space-between;
+    font-size: 9.5px;
+    color: var(--text-3);
+    font-family: var(--font-mono);
+  }
+
+  /* Single-day Composition Bar */
+  .comp-track {
+    display: flex;
+    width: 100%;
+    height: 7px;
+    border-radius: 999px;
+    overflow: hidden;
+    background: var(--bar-track);
+    gap: 1.5px;
+  }
+  .comp-seg { height: 100%; }
+
   .clear-btn {
     border: 1px solid var(--border);
     background: var(--bg);
     color: var(--text-2);
-    font-size: 11px;
-    padding: 3px 9px;
-    border-radius: 6px;
+    font-size: 10.5px;
+    font-family: var(--font-mono);
+    padding: 2px 8px;
+    border-radius: 5px;
     cursor: pointer;
   }
-  .clear-btn:hover { color: var(--text); }
+  .clear-btn:hover { color: var(--text); background: var(--surface-hover); }
 
   /* Middle 2-col layout: Timeline Bar Chart (Left) + Models Breakdown (Right) */
   .mid-grid {
@@ -626,42 +749,43 @@
     </div>
   </div>
 
-  <!-- Daily Activity Heatmap -->
+  <!-- Daily Activity Heatmap + Right Insights / Day Inspector -->
   <div class="panel">
     <div class="panel-head">
       <span class="panel-title">Daily Activity</span>
       <span class="panel-meta">Last 12 weeks · Click any square to inspect day</span>
     </div>
 
-    <div class="hm-scroll">
-      <div class="hm-container">
-        <div class="hm-months" id="hmMonths"></div>
-        <div class="hm-body">
-          <div class="hm-weekdays">
-            <span>Mon</span><span></span><span>Wed</span><span></span><span>Fri</span><span></span><span></span>
+    <div class="hm-split">
+      <!-- Left: Compact Heatmap -->
+      <div class="hm-left">
+        <div class="hm-scroll">
+          <div class="hm-container">
+            <div class="hm-months" id="hmMonths"></div>
+            <div class="hm-body">
+              <div class="hm-weekdays">
+                <span>Mon</span><span></span><span>Wed</span><span></span><span>Fri</span><span></span><span></span>
+              </div>
+              <div class="hm-grid" id="hmGrid"></div>
+            </div>
           </div>
-          <div class="hm-grid" id="hmGrid"></div>
+        </div>
+        <div class="hm-footer">
+          <span id="hmActiveSummary">—</span>
+          <div class="hm-legend">
+            <span>Less</span>
+            <span class="hm-swatch" style="background:var(--hm-0);border:1px solid var(--hm-0-border)"></span>
+            <span class="hm-swatch" style="background:var(--hm-1)"></span>
+            <span class="hm-swatch" style="background:var(--hm-2)"></span>
+            <span class="hm-swatch" style="background:var(--hm-3)"></span>
+            <span class="hm-swatch" style="background:var(--hm-4)"></span>
+            <span>More</span>
+          </div>
         </div>
       </div>
-    </div>
 
-    <!-- Single-day Drilldown Drawer -->
-    <div class="day-drawer" id="dayDrawer">
-      <div class="day-drawer-left" id="dayDrawerContent"></div>
-      <button class="clear-btn" id="clearDayBtn">Clear Filter</button>
-    </div>
-
-    <div class="hm-footer">
-      <span id="hmActiveSummary">—</span>
-      <div class="hm-legend">
-        <span>Less</span>
-        <span class="hm-swatch" style="background:var(--hm-0)"></span>
-        <span class="hm-swatch" style="background:var(--hm-1)"></span>
-        <span class="hm-swatch" style="background:var(--hm-2)"></span>
-        <span class="hm-swatch" style="background:var(--hm-3)"></span>
-        <span class="hm-swatch" style="background:var(--hm-4)"></span>
-        <span>More</span>
-      </div>
+      <!-- Right: Activity Insights (default) OR Selected Day Inspector (in-place) -->
+      <div class="hm-right" id="hmRight"></div>
     </div>
   </div>
 
@@ -900,13 +1024,13 @@
       ? `Hourly Activity (${state.selectedDate})`
       : `Activity Timeline (${state.range.toUpperCase()})`;
 
-    renderHeatmap(d.heatmap || [], d.active_days_12w || 0, d.selected_day);
+    renderHeatmap(d.heatmap || [], d.active_days_12w || 0, d.selected_day, d.insights || null);
     renderTimeline(d.timeline || []);
     renderModels(d.models || []);
     renderSessions(d.sessions || []);
   }
 
-  function renderHeatmap(days, activeDays, selectedDay) {
+  function renderHeatmap(days, activeDays, selectedDay, insights) {
     const monthsEl = document.getElementById('hmMonths');
     const gridEl = document.getElementById('hmGrid');
 
@@ -955,19 +1079,119 @@
       });
     });
 
-    const drawer = document.getElementById('dayDrawer');
-    const drawerContent = document.getElementById('dayDrawerContent');
+    // Right panel: in-place Selected Day Inspector OR Activity Insights + 24h Rhythm
+    const rightEl = document.getElementById('hmRight');
     if (selectedDay) {
-      drawer.classList.add('open');
-      drawerContent.innerHTML = `
-        <span class="day-date-tag">${esc(selectedDay.date)}</span>
-        <span class="day-stat">Total <strong>${fmtNum(selectedDay.total)}</strong></span>
-        <span class="day-stat">Cache <strong>${selectedDay.cache_hit_pct}%</strong></span>
-        <span class="day-stat">In <strong>${fmtNum(selectedDay.input)}</strong> · Out <strong>${fmtNum(selectedDay.output)}</strong></span>
-        <span class="day-stat">${selectedDay.turns} turns · ${esc(selectedDay.top_model)}</span>
+      const tot = Math.max(1, selectedDay.total);
+      const pCache = ((selectedDay.cache / tot) * 100).toFixed(1);
+      const pIn = ((selectedDay.input / tot) * 100).toFixed(1);
+      const pOut = ((selectedDay.output / tot) * 100).toFixed(1);
+      rightEl.innerHTML = `
+        <div class="ins-head">
+          <span class="ins-title">Day Inspector · ${esc(selectedDay.date)}</span>
+          <button class="clear-btn" id="clearDayBtn">Clear</button>
+        </div>
+        <div class="ins-grid">
+          <div class="ins-item">
+            <span class="ins-label">Day Total</span>
+            <span class="ins-val">${fmtNum(selectedDay.total)}</span>
+            <span class="ins-sub">${selectedDay.turns} turns · ${selectedDay.sessions} sessions</span>
+          </div>
+          <div class="ins-item">
+            <span class="ins-label">Cache Hit</span>
+            <span class="ins-val">${selectedDay.cache_hit_pct}%</span>
+            <span class="ins-sub">${fmtNum(selectedDay.cache)} cached</span>
+          </div>
+          <div class="ins-item">
+            <span class="ins-label">In / Out</span>
+            <span class="ins-val">${fmtNum(selectedDay.input + selectedDay.output)}</span>
+            <span class="ins-sub">In ${fmtNum(selectedDay.input)} · Out ${fmtNum(selectedDay.output)}</span>
+          </div>
+          <div class="ins-item">
+            <span class="ins-label">Top Model</span>
+            <span class="ins-val" style="font-size:13px" title="${esc(selectedDay.top_model)}">${esc(selectedDay.top_model)}</span>
+            <span class="ins-sub">Est. ${fmtCost(selectedDay.cost)}</span>
+          </div>
+        </div>
+        <div class="rhythm-box">
+          <div class="rhythm-head">
+            <span>Token Composition</span>
+            <span>Cache ${pCache}% · In ${pIn}% · Out ${pOut}%</span>
+          </div>
+          <div class="comp-track">
+            <div class="comp-seg" style="width:${pCache}%;background:var(--bar-cache);border:1px solid var(--bar-cache-stroke)"></div>
+            <div class="comp-seg" style="width:${pIn}%;background:var(--bar-input)"></div>
+            <div class="comp-seg" style="width:${pOut}%;background:var(--bar-output)"></div>
+          </div>
+        </div>
       `;
-    } else {
-      drawer.classList.remove('open');
+      const clearBtn = document.getElementById('clearDayBtn');
+      if (clearBtn) {
+        clearBtn.addEventListener('click', () => {
+          state.selectedDate = null;
+          syncTabs();
+          refresh(false);
+        });
+      }
+    } else if (insights) {
+      const profile = insights.hourly_profile || [];
+      const barsHtml = profile.map((h) => {
+        const pctH = h.total > 0 ? Math.max(18, Math.round(h.pct)) : 14;
+        return `<div class="rhythm-bar" data-hour="${h.hour}" data-level="${h.level}" style="height:${pctH}%"></div>`;
+      }).join('');
+      rightEl.innerHTML = `
+        <div class="ins-head">
+          <span class="ins-title">Activity Insights</span>
+          <span class="ins-badge">All-time habits</span>
+        </div>
+        <div class="ins-grid">
+          <div class="ins-item">
+            <span class="ins-label">Streak</span>
+            <span class="ins-val">${insights.current_streak}d</span>
+            <span class="ins-sub">Best ${insights.longest_streak} days</span>
+          </div>
+          <div class="ins-item">
+            <span class="ins-label">Peak Day</span>
+            <span class="ins-val">${fmtNum(insights.peak_day.total)}</span>
+            <span class="ins-sub">${esc(insights.peak_day.label)}</span>
+          </div>
+          <div class="ins-item">
+            <span class="ins-label">Active Daily Avg</span>
+            <span class="ins-val">${fmtNum(insights.active_daily_avg)}</span>
+            <span class="ins-sub">${fmtNum(insights.avg_per_turn)} / turn</span>
+          </div>
+          <div class="ins-item">
+            <span class="ins-label">Cache Saved</span>
+            <span class="ins-val">${fmtCost(insights.cache_saved_all)}</span>
+            <span class="ins-sub">Est. vs uncached</span>
+          </div>
+        </div>
+        <div class="rhythm-box">
+          <div class="rhythm-head">
+            <span>24h Rhythm</span>
+            <span>Peak ${esc(insights.peak_hour)}</span>
+          </div>
+          <div class="rhythm-bars" id="rhythmBars">${barsHtml}</div>
+          <div class="rhythm-axis">
+            <span>00</span><span>06</span><span>12</span><span>18</span><span>23</span>
+          </div>
+        </div>
+      `;
+      rightEl.querySelectorAll('.rhythm-bar').forEach((bar) => {
+        const h = profile[Number(bar.dataset.hour)];
+        if (!h) return;
+        bar.addEventListener('mouseenter', (e) => {
+          tip.innerHTML = `
+            <div class="tip-head">${esc(h.label)} – ${String((h.hour + 1) % 24).padStart(2, '0')}:00</div>
+            <div class="tip-line"><span>Total</span><strong>${fmtNum(h.total)}</strong></div>
+            <div class="tip-line"><span>Turns</span><span>${h.turns}</span></div>
+          `;
+          tip.style.display = 'block';
+          moveTip(e);
+        });
+        bar.addEventListener('mousemove', moveTip);
+        bar.addEventListener('mouseleave', () => { tip.style.display = 'none'; });
+      });
     }
   }
 
@@ -1125,11 +1349,6 @@
   });
 
   document.getElementById('refreshBtn').addEventListener('click', () => refresh(true));
-  document.getElementById('clearDayBtn').addEventListener('click', () => {
-    state.selectedDate = null;
-    syncTabs();
-    refresh(false);
-  });
 
   async function init() {
     try {

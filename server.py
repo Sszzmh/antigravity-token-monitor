@@ -59,6 +59,18 @@ def estimate_cost(model: str, inp: int, cache_read: int, out: int) -> float:
     return (inp * in_p + cache_read * cache_p + out * out_p) / 1_000_000.0
 
 
+def estimate_cache_savings(model: str, cache_read: int) -> float:
+    if cache_read <= 0:
+        return 0.0
+    m = (model or "").lower()
+    in_p, cache_p, _ = DEFAULT_PRICING
+    for key, prices in MODEL_PRICING:
+        if key in m:
+            in_p, cache_p, _ = prices
+            break
+    return (cache_read * max(0.0, in_p - cache_p)) / 1_000_000.0
+
+
 def format_model_name(raw: str) -> str:
     if not raw:
         return "Unknown"
@@ -260,12 +272,17 @@ class IncrementalTranscriptStore:
             }
         )
 
-        kpi = {"input": 0, "cache": 0, "output": 0, "turns": 0, "cost": 0.0}
+        kpi = {"input": 0, "cache": 0, "output": 0, "turns": 0, "cost": 0.0, "saved": 0.0}
         models_agg: dict[str, dict[str, Any]] = {}
         sessions_list: list[dict[str, Any]] = []
         buckets: dict[str, dict[str, int]] = defaultdict(
             lambda: {"input": 0, "cache": 0, "output": 0, "turns": 0}
         )
+        hourly_all = [0] * 24
+        hourly_turns = [0] * 24
+        all_turns_total = 0
+        all_tokens_total = 0
+        all_saved_total = 0.0
 
         hourly_mode = bool(selected_date) or (range_key in ("5h", "24h"))
 
@@ -280,8 +297,16 @@ class IncrementalTranscriptStore:
             for ev in entry.get("events", []):
                 ts, model, inp, cache_r, out = ev
                 cost = estimate_cost(model, inp, cache_r, out)
+                saved = estimate_cache_savings(model, cache_r)
                 dt = datetime.fromtimestamp(ts, tz=local_tz)
                 d_str = dt.strftime("%Y-%m-%d")
+
+                ev_total = inp + cache_r + out
+                hourly_all[dt.hour] += ev_total
+                hourly_turns[dt.hour] += 1
+                all_turns_total += 1
+                all_tokens_total += ev_total
+                all_saved_total += saved
 
                 d_rec = daily_map[d_str]
                 d_rec["input"] += inp
@@ -290,7 +315,7 @@ class IncrementalTranscriptStore:
                 d_rec["turns"] += 1
                 d_rec["cost"] += cost
                 d_rec["sessions"].add(conv_id)
-                d_rec["models"][model] += inp + cache_r + out
+                d_rec["models"][model] += ev_total
 
                 if ts >= cutoff_5h:
                     win_5h["input"] += inp
@@ -322,6 +347,7 @@ class IncrementalTranscriptStore:
                 kpi["output"] += out
                 kpi["turns"] += 1
                 kpi["cost"] += cost
+                kpi["saved"] += saved
 
                 m_agg = models_agg.get(model)
                 if not m_agg:
@@ -533,6 +559,58 @@ class IncrementalTranscriptStore:
                     selected_day_detail = item
                     break
 
+        # Compute activity insights (streaks, peak day, active avg, cache savings, 24h rhythm)
+        active_date_objs = sorted(
+            datetime.strptime(ds, "%Y-%m-%d").date()
+            for ds, r in daily_map.items()
+            if (r["input"] + r["cache"] + r["output"]) > 0
+        )
+        longest_streak = 0
+        run = 0
+        prev_d = None
+        for d_obj in active_date_objs:
+            if prev_d is not None and (d_obj - prev_d).days == 1:
+                run += 1
+            else:
+                run = 1
+            if run > longest_streak:
+                longest_streak = run
+            prev_d = d_obj
+
+        active_set = set(active_date_objs)
+        current_streak = 0
+        probe = today_date if today_date in active_set else (today_date - timedelta(days=1))
+        while probe in active_set:
+            current_streak += 1
+            probe -= timedelta(days=1)
+
+        peak_day_info = {"date": "—", "label": "—", "total": 0}
+        for ds, r in daily_map.items():
+            tot = r["input"] + r["cache"] + r["output"]
+            if tot > peak_day_info["total"]:
+                d_obj = datetime.strptime(ds, "%Y-%m-%d").date()
+                peak_day_info = {"date": ds, "label": d_obj.strftime("%b %d"), "total": tot}
+
+        total_active_days_all = len(active_date_objs)
+        active_daily_avg = int(all_tokens_total / total_active_days_all) if total_active_days_all > 0 else 0
+        avg_per_turn = int(all_tokens_total / all_turns_total) if all_turns_total > 0 else 0
+
+        max_hour_val = max(hourly_all) if hourly_all else 0
+        peak_hour_idx = hourly_all.index(max_hour_val) if max_hour_val > 0 else -1
+        hourly_profile = []
+        for h in range(24):
+            val = hourly_all[h]
+            ratio = (val / max_hour_val) if max_hour_val > 0 else 0.0
+            lv = 0 if val == 0 else (1 if ratio <= 0.25 else (2 if ratio <= 0.55 else (3 if ratio <= 0.82 else 4)))
+            hourly_profile.append({
+                "hour": h,
+                "label": f"{h:02d}:00",
+                "total": val,
+                "turns": hourly_turns[h],
+                "pct": round(ratio * 100, 1),
+                "level": lv,
+            })
+
         return {
             "generated_at": now_dt.strftime("%H:%M:%S"),
             "scan_ms": elapsed_ms,
@@ -563,6 +641,17 @@ class IncrementalTranscriptStore:
                 "turns": kpi["turns"],
                 "cache_hit_pct": cache_hit_pct,
                 "cost": round(kpi["cost"], 4),
+                "saved": round(kpi["saved"], 4),
+            },
+            "insights": {
+                "current_streak": current_streak,
+                "longest_streak": longest_streak,
+                "peak_day": peak_day_info,
+                "active_daily_avg": active_daily_avg,
+                "avg_per_turn": avg_per_turn,
+                "cache_saved_all": round(all_saved_total, 2),
+                "peak_hour": f"{peak_hour_idx:02d}:00" if peak_hour_idx >= 0 else "—",
+                "hourly_profile": hourly_profile,
             },
             "timeline": timeline,
             "heatmap": heatmap_days,
