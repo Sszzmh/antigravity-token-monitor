@@ -174,18 +174,15 @@ def infer_project_from_path(raw_path: str) -> str | None:
             if "." not in nxt or idx + 2 < len(parts):
                 return nxt
 
-    # Desktop/Sum/<subproject> or Desktop/<folder>
+    # Desktop/<folder> or Desktop/<file>
     for idx, p in enumerate(parts):
         if p.lower() == "desktop" and idx + 1 < len(parts):
             nxt = parts[idx + 1]
-            if nxt.lower() == "sum" and idx + 2 < len(parts):
-                sub = parts[idx + 2]
-                return Path(sub).stem if "." in sub and idx + 3 == len(parts) else sub
             if idx + 2 < len(parts):
                 return nxt
             return Path(nxt).stem
 
-    # Root drive project like E:/Settle/...
+    # Root drive project like D:/MyProject/...
     if len(parts) >= 2 and parts[0].endswith(":"):
         top = parts[1]
         if top.lower() not in ("users", "program files", "program files (x86)", "windows"):
@@ -194,7 +191,8 @@ def infer_project_from_path(raw_path: str) -> str | None:
     # Fallback: parent folder name
     if len(parts) >= 2:
         parent = parts[-2]
-        if parent.lower() not in ("asus", "users", "src", "app", "main", "java", "com"):
+        home_user = Path.home().name.lower()
+        if parent.lower() not in (home_user, "users", "home", "src", "app", "main", "java", "com"):
             return parent
     return None
 
