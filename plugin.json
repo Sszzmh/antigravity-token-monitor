@@ -1,12 +1,12 @@
 {
   "name": "token-monitor",
   "displayName": "Token Monitor",
-  "version": "1.0.0",
-  "description": "Local zero-risk Antigravity token usage dashboard in the side pane & sidebar, styled after Codex usage monitor with 5h/7d windows, cache hit rate, model breakdown, and session inspector.",
+  "version": "3.1.0",
+  "description": "100% 本地只读的多 Agent Token 监控与工作复盘面板（支持 Antigravity、Claude Code、WorkBuddy、Codex）：中英切换、12 周活跃热力图与实干产出洞察、模型思考效率、项目投入归因、工作类型分布、跨工具全局对话搜索、会话任务档案卡与分享卡片导出。",
   "logo": "assets/logo.svg",
   "suggestedPrompts": [
-    "Open the Token Monitor dashboard",
-    "Show my token usage summary for the last 24 hours",
-    "Check my prompt cache hit rate and top models this week"
+    "打开 Token 监控面板",
+    "查看我最近 7 天的 Token 消耗与项目投入分布",
+    "按工作类型统计我最近写代码和写文档的 AI 投入"
   ]
 }

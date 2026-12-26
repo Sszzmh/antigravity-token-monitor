@@ -1,15 +1,34 @@
 # Antigravity Token Monitor
 
-A lightweight, **100% local & read-only** token usage dashboard plugin (MCP App) for Google Antigravity, rendered directly inside the side pane (`aux_pane`) and left sidebar (`global`).
+A lightweight, **100% local & read-only** multi-agent token usage and work-review dashboard plugin (MCP App) for Google Antigravity, rendered directly inside the side pane (`aux_pane`) and left sidebar (`global`).
 
 ## Features
 
-- **Zero Risk & Zero API Polling**: Reads only local Antigravity transcript logs (`~/.gemini/antigravity/brain/*/transcript.jsonl`) with byte-offset incremental caching. No network requests, no OAuth tokens touched.
-- **Interactive 12-Week Daily Heatmap**: Click any day square to drill down into that day's exact token breakdown, hourly activity chart, model shares, and sessions.
-- **Activity Timeline & Model Breakdown**: Stacked `Cache` / `Input` / `Output` bar chart across `5H`, `24H`, `7D`, `30D`, `ALL`, or single-day 24-hour view.
-- **Prompt Cache Hit Rate & API-Equivalent Estimate**: Tracks cache efficiency and estimated API value.
-- **Zero Context Overhead**: Background refresh tools use `visibility: ["app"]` so they never pollute your chat context.
-- **Adaptive Light & Dark Theme**: Clean *Azure & Ink* visual system that automatically follows Antigravity's theme.
+- **100% Local & Zero Network**: Reads only local session logs with byte-offset incremental caching (`.data/transcript_cache_v4.json`). Zero `fetch`/`XHR`/external requests, zero API polling, and no OAuth tokens touched.
+- **Multi-Agent Support (Antigravity by Default)**:
+  - Opens directly into your **Antigravity** (`~/.gemini/antigravity/brain`) view.
+  - One-click top-bar Agent Picker to switch to **All Agents**, **Claude Code** (`~/.claude/projects`), **WorkBuddy** (`~/.workbuddy/projects` + read-only `workbuddy.db`), or **Codex** (`~/.codex/sessions`).
+- **12-Week Activity Heatmap & Insights**:
+  - Interactive 12-week daily heatmap with in-place **Day Inspector** on click.
+  - All-time **Activity Insights**: active streak, peak day, **AI File Output** (created/edited file operations), **Estimated Output Volume** (equivalent character count), and a **24-hour coding rhythm** strip.
+- **Full-Width Activity Timeline**: Stacked `Cache` / `Input` / `Output` bar chart across `5H`, `24H`, `7D`, `30D`, `ALL`, or single-day hourly breakdown.
+- **Models & Thinking Efficiency**: Token share, per-turn average, thinking-to-output ratio, and prompt cache hit rate — click the header to expand and inspect **all** models.
+- **Work Type Distribution**: Pure local rule-based breakdown across *Coding*, *Docs & Reports*, *Research*, and *Pure Q&A*.
+- **Antigravity Project Attribution & Task Archive Cards** *(Antigravity view)*:
+  - Automatic project/workspace attribution inferred from file paths; click any project to filter sessions.
+  - Instant full-text search across Antigravity history; click any session to expand its **Task Archive Card** (chronological core prompts, created/edited file list, and spawned subagents).
+- **Shareable PNG Report Card**: Client-side Canvas 2D export in dark or light mode.
+- **Bilingual & Adaptive Theme**: One-click `中 / EN` toggle and clean *Azure & Ink* UI that adapts to Antigravity's light/dark theme.
+- **Zero Context Overhead**: Refresh and detail tools use `visibility: ["app"]` so they never pollute your chat context.
+
+## Inspiration & Acknowledgements
+
+The design and feature evolution of this project were inspired by several great open-source AI usage & analytics tools:
+
+- **[ccusage](https://github.com/ryoppippi/ccusage)** — Local-first JSONL log parsing across coding agents without API/OAuth polling, plus cache-hit and per-model token breakdown.
+- **[tokscale](https://github.com/junhoyeo/tokscale)** — Multi-agent token aggregation, 12-week contribution-style activity heatmap, project/workspace attribution, and shareable summary cards.
+- **[Agentlytics](https://github.com/f/agentlytics)** — Turning raw session logs into an actionable work-memory view: full-text session search, task replay / archive cards (user prompts + touched files + subagents), and work-type classification.
+- **[VibeMeter](https://github.com/steipete/VibeMeter)** & **[CodexBar](https://github.com/steipete/CodexBar)** — Minimal, at-a-glance status bar aesthetics and clean multi-agent switching ergonomics.
 
 ## Requirements
 
@@ -18,7 +37,7 @@ A lightweight, **100% local & read-only** token usage dashboard plugin (MCP App)
 
 ## Installation
 
-1. Clone or copy this repository into your Antigravity plugins directory:
+1. Clone this repository into your Antigravity plugins directory:
 
    - **macOS / Linux**:
      ```bash
@@ -29,7 +48,7 @@ A lightweight, **100% local & read-only** token usage dashboard plugin (MCP App)
      git clone https://github.com/Sszzmh/antigravity-token-monitor.git "$env:USERPROFILE\.gemini\config\plugins\token-monitor"
      ```
 
-2. Make sure `python` (or `python3` on macOS/Linux — update `mcp_config.json` if needed) has `mcp` installed:
+2. Ensure `python` (or `python3` on macOS/Linux — update `mcp_config.json` if needed) has `mcp` installed:
    ```bash
    pip install mcp
    ```
